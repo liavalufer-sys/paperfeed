@@ -1,0 +1,1375 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0b0d12">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="PaperFeed">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./icons/icon-192.png">
+<title>PaperFeed</title>
+<style>
+  :root{
+    --bg:#0b0d12; --panel:#0e1219; --card:#151922; --card2:#1c212d; --line:#252c3a;
+    --text:#eef1f6; --muted:#9aa5b8; --accent:#5b8cff; --accent2:#7c5bff;
+    --new:#28c76f; --radius:18px;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    -webkit-font-smoothing:antialiased}
+  a{color:var(--accent);text-decoration:none}
+  button{font-family:inherit}
+
+  /* ---- layout ---- */
+  .app{display:flex;min-height:100vh}
+  .sidebar{width:224px;flex-shrink:0;background:var(--panel);border-right:1px solid var(--line);
+    padding:calc(env(safe-area-inset-top) + 18px) 14px 18px;position:sticky;top:0;height:100vh;
+    display:flex;flex-direction:column;gap:4px;z-index:60}
+  .brand{font-weight:800;font-size:20px;letter-spacing:-.4px;display:flex;align-items:center;gap:9px;
+    padding:6px 10px 16px}
+  .brand .dot{width:11px;height:11px;border-radius:50%;
+    background:linear-gradient(135deg,var(--accent),var(--accent2))}
+  .navbtn{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:12px;
+    background:none;border:none;color:var(--text);font-size:15px;font-weight:600;cursor:pointer;
+    text-align:left;width:100%;transition:.12s}
+  .navbtn .ic{font-size:17px;width:22px;text-align:center}
+  .navbtn:hover{background:var(--card)}
+  .navbtn.active{background:rgba(91,140,255,.14);color:var(--accent)}
+  .navspacer{flex:1}
+  .content{flex:1;min-width:0}
+
+  .topbar{display:none;position:sticky;top:0;z-index:40;background:rgba(11,13,18,.9);
+    backdrop-filter:blur(12px);border-bottom:1px solid var(--line);
+    padding:calc(env(safe-area-inset-top) + 10px) 14px 10px;align-items:center;gap:12px}
+  .topbar .brand{padding:0;font-size:18px}
+  .hamb{background:var(--card);border:1px solid var(--line);color:var(--text);width:40px;height:40px;
+    border-radius:11px;font-size:18px;cursor:pointer}
+  .scrim{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:55;display:none}
+  .scrim.show{display:block}
+
+  main{max-width:640px;margin:0 auto;padding:18px 14px 70px}
+  .toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 2px 16px}
+  .fchip{font-size:12px;color:var(--muted);background:var(--card);border:1px solid var(--line);
+    padding:5px 10px;border-radius:999px}
+  .fchip b{color:var(--text);font-weight:600}
+  .fchip.clear{cursor:pointer;color:var(--accent);border-color:var(--accent)}
+  .pagehead{display:flex;align-items:center;gap:10px;margin:0 2px 14px}
+  .pagehead h1{font-size:20px;margin:0}
+  .modeseg{display:flex;gap:6px;flex-wrap:wrap;margin:0 2px}
+  .modebtn{background:var(--card);border:1px solid var(--line);color:var(--muted);border-radius:999px;
+    padding:7px 14px;font-size:13px;font-weight:600;cursor:pointer;transition:.12s}
+  .modebtn.on{background:rgba(91,140,255,.14);border-color:var(--accent);color:var(--accent)}
+  .homehead{display:flex;flex-direction:column;gap:9px;width:100%}
+  .unreadbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .ubtoggle{background:var(--card);border:1px solid var(--line);color:var(--muted);border-radius:999px;
+    padding:6px 12px;font-size:12px;font-weight:700;cursor:pointer}
+  .ubtoggle.on{background:rgba(40,199,111,.16);border-color:var(--new);color:var(--new)}
+  .ubcount{font-size:12px;color:var(--muted);font-weight:600}
+  .ubcount.done{color:var(--new)}
+  .ubmark{margin-left:auto;background:none;border:1px solid var(--line);color:var(--muted);
+    border-radius:999px;padding:6px 12px;font-size:12px;font-weight:600;cursor:pointer}
+  .ubmark:hover{color:var(--text);border-color:var(--muted)}
+  .jcatalog{margin-top:12px;display:flex;flex-direction:column;gap:12px}
+  .jcathead{font-size:11px;font-weight:800;letter-spacing:.5px;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+  .jitems{display:flex;flex-wrap:wrap;gap:6px}
+  .jitem{background:var(--bg);border:1px solid var(--line);color:var(--text);border-radius:999px;
+    padding:6px 10px;font-size:12px;cursor:pointer;text-align:start;line-height:1.2}
+  .jitem.on{background:rgba(91,140,255,.14);border-color:var(--accent);color:var(--accent)}
+  .backbtn{background:var(--card);border:1px solid var(--line);color:var(--text);border-radius:10px;
+    padding:7px 11px;font-size:13px;cursor:pointer}
+  .addfolderbtn{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;border:none;
+    border-radius:10px;padding:8px 13px;font-size:13px;font-weight:700;cursor:pointer;margin-left:auto}
+
+  /* ---- cards ---- */
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    overflow:hidden;margin-bottom:18px;animation:rise .35s ease both}
+  @keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+  .card.read{opacity:.5;transition:opacity .4s}
+  .card.read:hover{opacity:.85}
+  .fig{position:relative;width:100%;aspect-ratio:16/10;display:flex;align-items:center;
+    justify-content:center;overflow:hidden}
+  .fig img{width:100%;height:100%;object-fit:cover;display:block}
+  .cover{position:absolute;inset:0;display:flex;align-items:flex-end;padding:16px}
+  .cover .ico{position:absolute;right:14px;top:8px;font-size:82px;opacity:.28;line-height:1;
+    filter:grayscale(.1)}
+  .cover .ct{position:relative;z-index:1}
+  .cover .cj{font-weight:800;font-size:16px;color:#fff;text-shadow:0 1px 8px rgba(0,0,0,.4)}
+  .cover .cs{font-size:11px;letter-spacing:2px;text-transform:uppercase;color:#dfe6f5;opacity:.85;margin-top:3px}
+  .newbadge{position:absolute;top:12px;left:12px;background:var(--new);color:#04160c;
+    font-size:11px;font-weight:800;letter-spacing:.5px;padding:4px 9px;border-radius:999px;z-index:2}
+  .oa{position:absolute;top:12px;right:12px;background:rgba(0,0,0,.55);color:#fff;
+    font-size:10px;font-weight:700;letter-spacing:.5px;padding:4px 8px;border-radius:999px;z-index:2}
+
+  .body{padding:15px 16px 16px}
+  .meta{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);margin-bottom:8px;flex-wrap:wrap}
+  .meta .j{color:var(--accent);font-weight:600}
+  .meta .src{background:var(--card2);border:1px solid var(--line);border-radius:6px;padding:2px 6px;
+    font-size:10px;letter-spacing:.3px;text-transform:uppercase}
+  .meta .time{margin-left:auto;white-space:nowrap}
+  h2.title{font-size:17px;line-height:1.3;margin:0 0 8px;letter-spacing:-.2px}
+  .authors{font-size:12.5px;color:var(--muted);margin-bottom:12px}
+  .tldr{background:var(--card2);border:1px solid var(--line);border-left:3px solid var(--accent);
+    border-radius:10px;padding:10px 12px;font-size:13.5px;line-height:1.5;margin-bottom:12px}
+  .tldr .lab{font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:var(--accent);
+    font-weight:800;display:block;margin-bottom:4px}
+  .abs{font-size:13.5px;line-height:1.6;color:#d4dbe8}
+  .abs.clamp{max-height:88px;overflow:hidden;-webkit-mask-image:linear-gradient(#000 60%,transparent)}
+  .actions{display:flex;gap:10px;margin-top:12px;align-items:center}
+  .more{background:none;border:none;color:var(--accent);font-size:13px;font-weight:600;cursor:pointer;padding:0}
+
+  .cardactions{display:flex;gap:8px;margin-top:12px;align-items:center;flex-wrap:wrap}
+  .act{display:inline-flex;align-items:center;gap:6px;background:var(--card2);border:1px solid var(--line);
+    color:var(--text);font-size:13px;font-weight:600;padding:8px 12px;border-radius:10px;cursor:pointer;
+    transition:.15s;text-decoration:none}
+  .act:active{transform:scale(.94)}
+  .act.on{border-color:var(--accent);color:var(--accent);background:rgba(91,140,255,.12)}
+  .act.share{color:#25d366;border-color:#1f6f43}
+  .act.open{margin-left:auto;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;border:none}
+  .ratebar{display:flex;align-items:center;gap:6px;margin-top:10px;padding:10px 12px;background:var(--card2);
+    border:1px solid var(--line);border-radius:10px}
+  .ratebar[hidden]{display:none}
+  .ratebar .lbl{font-size:12px;color:var(--muted);margin-right:4px}
+  .star{font-size:23px;line-height:1;cursor:pointer;color:#3a4258;transition:.1s}
+  .star:hover{transform:scale(1.15)}
+  .star.lit{color:#ffc857}
+
+  .foldergrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+  .foldercard{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;
+    cursor:pointer;position:relative;transition:.15s}
+  .foldercard:hover{border-color:var(--accent)}
+  .foldercard .fi{font-size:26px}
+  .foldercard .fn{font-weight:700;margin-top:8px}
+  .foldercard .fc{color:var(--muted);font-size:12px;margin-top:2px}
+  .foldercard .del{position:absolute;top:8px;right:8px;background:none;border:none;color:var(--muted);
+    font-size:16px;cursor:pointer;opacity:.6}
+  .foldercard .del:hover{color:#ff6b6b;opacity:1}
+
+  .state{text-align:center;color:var(--muted);padding:60px 20px}
+  .state .big{font-size:34px;margin-bottom:10px}
+  .spinner{width:34px;height:34px;border:3px solid var(--line);border-top-color:var(--accent);
+    border-radius:50%;animation:spin 1s linear infinite;margin:0 auto 14px}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .srcnote{text-align:center;color:var(--muted);font-size:12px;padding:6px 0 30px}
+
+  /* ---- sheets ---- */
+  .overlay{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:70;display:none;
+    align-items:flex-end;justify-content:center}
+  .overlay.open{display:flex}
+  .sheet{background:var(--card);width:100%;max-width:620px;border-radius:22px 22px 0 0;
+    border:1px solid var(--line);padding:20px 18px calc(env(safe-area-inset-bottom) + 24px);
+    max-height:88vh;overflow:auto;animation:slideup .28s ease}
+  @keyframes slideup{from{transform:translateY(100%)}to{transform:none}}
+  .sheet h3{margin:0 0 4px;font-size:19px}
+  .sheet p.hint{margin:0 0 18px;color:var(--muted);font-size:13px}
+  .group{margin-bottom:18px}
+  .group label{font-size:13px;font-weight:700;display:block;margin-bottom:8px}
+  .group label span{color:var(--muted);font-weight:400}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px;min-height:4px}
+  .chip{background:var(--card2);border:1px solid var(--line);border-radius:999px;padding:6px 10px 6px 12px;
+    font-size:13px;display:flex;align-items:center;gap:8px}
+  .chip button{background:none;border:none;color:var(--muted);font-size:15px;cursor:pointer;padding:0;line-height:1}
+  .addrow{display:flex;gap:8px}
+  .addrow input,.fld input,.fld select{flex:1;background:var(--bg);border:1px solid var(--line);color:var(--text);
+    border-radius:10px;padding:11px 12px;font-size:14px;outline:none;width:100%}
+  .addrow input:focus,.fld input:focus{border-color:var(--accent)}
+  .addrow button{background:var(--card2);border:1px solid var(--line);color:var(--text);border-radius:10px;
+    padding:0 16px;font-size:20px;cursor:pointer}
+  .sources{display:flex;flex-direction:column;gap:10px}
+  .srctoggle{display:flex;align-items:center;gap:10px;background:var(--card2);border:1px solid var(--line);
+    border-radius:12px;padding:12px 14px;font-size:14px;cursor:pointer}
+  .srctoggle input{width:18px;height:18px;accent-color:var(--accent)}
+  .srctoggle .d{color:var(--muted);font-size:12px;margin-top:2px}
+  .daysrow{display:flex;align-items:center;gap:12px}
+  .daysrow input{width:80px;background:var(--bg);border:1px solid var(--line);color:var(--text);
+    border-radius:10px;padding:10px;font-size:14px;text-align:center}
+  .fld{margin-bottom:14px}
+  .ratepick{display:flex;gap:6px;align-items:center}
+  .ratepick .star{font-size:26px}
+  .pickrow{display:flex;align-items:center;gap:10px;background:var(--card2);border:1px solid var(--line);
+    border-radius:12px;padding:12px 14px;margin-bottom:8px;cursor:pointer;font-size:14px}
+  .pickrow.sel{border-color:var(--accent);background:rgba(91,140,255,.12)}
+  .pickrow .rad{width:18px;height:18px;border-radius:50%;border:2px solid var(--muted);flex-shrink:0}
+  .pickrow.sel .rad{border-color:var(--accent);background:var(--accent);box-shadow:inset 0 0 0 3px var(--card2)}
+  .btnrow{display:flex;gap:10px;margin-top:10px}
+  .savebtn{flex:1;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;font-weight:800;
+    font-size:16px;padding:15px;border:none;border-radius:14px;cursor:pointer}
+  .ghostbtn{background:var(--card2);border:1px solid var(--line);color:var(--text);font-weight:700;
+    padding:15px 18px;border-radius:14px;cursor:pointer}
+  .dangerbtn{background:rgba(255,107,107,.14);border:1px solid #7a2b2b;color:#ff8a8a;font-weight:700;
+    padding:15px 18px;border-radius:14px;cursor:pointer}
+
+  .act.pod{color:#c9a4ff;border-color:#4a2a6f}
+  .pccontrols{display:flex;gap:10px;margin:6px 0 10px;align-items:center}
+  .pcnote{font-size:12px;color:var(--muted);margin-bottom:12px;line-height:1.5}
+  .pctranscript{max-height:44vh;overflow:auto;display:flex;flex-direction:column;gap:8px}
+  .pcline{padding:10px 12px;border-radius:10px;background:var(--card2);border:1px solid var(--line);
+    font-size:13.5px;line-height:1.5;transition:.15s}
+  .pcline.cur{border-color:var(--accent);background:rgba(91,140,255,.14)}
+  .pcspk{font-weight:800;color:var(--accent);margin-right:6px}
+  .pcgen{margin:12px 0 4px;padding:12px;background:var(--card2);border:1px solid var(--line);border-radius:12px}
+  .pcgenrow{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .pcgenrow select{background:var(--bg);border:1px solid var(--line);color:var(--text);border-radius:10px;
+    padding:10px 12px;font-size:14px;flex:1;min-width:110px}
+  #pcGenOut audio{width:100%;margin-top:10px}
+
+  @media(max-width:820px){
+    .sidebar{position:fixed;left:0;top:0;transform:translateX(-100%);transition:transform .25s ease;
+      box-shadow:0 0 40px rgba(0,0,0,.6)}
+    .sidebar.open{transform:none}
+    .topbar{display:flex}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar" id="sidebar">
+    <div class="brand"><span class="dot"></span>PaperFeed</div>
+    <button class="navbtn" data-nav="home"><span class="ic">&#127968;</span> Home</button>
+    <button class="navbtn" data-nav="folders"><span class="ic">&#128193;</span> Folders</button>
+    <button class="navbtn" data-nav="filter"><span class="ic">&#128269;</span> Filter</button>
+    <button class="navbtn" data-nav="settings"><span class="ic">&#9881;</span> Settings</button>
+    <div class="navspacer"></div>
+    <button class="navbtn" data-nav="refresh"><span class="ic">&#128260;</span> Refresh</button>
+    <button class="navbtn" data-nav="signout"><span class="ic">&#9099;</span> Sign out</button>
+  </aside>
+
+  <div class="content">
+    <div class="topbar">
+      <button class="hamb" id="hamb">&#9776;</button>
+      <div class="brand"><span class="dot"></span>PaperFeed</div>
+    </div>
+    <main>
+      <div class="pagehead" id="pagehead"></div>
+      <div class="toolbar" id="toolbar"></div>
+      <div id="feed"></div>
+      <div class="srcnote" id="srcnote"></div>
+    </main>
+  </div>
+</div>
+<div class="scrim" id="scrim"></div>
+
+<!-- Podcast overlay -->
+<div class="overlay" id="ov-podcast">
+  <div class="sheet">
+    <h3>&#127908; Paper podcast <span style="font-size:12px;color:var(--muted);font-weight:400">&middot; AI preview</span></h3>
+    <p class="hint" id="pcTitle"></p>
+    <div class="pccontrols">
+      <button class="savebtn" id="pcPlay" style="flex:0 0 auto;padding:12px 22px">&#9654; Play</button>
+      <button class="ghostbtn" id="pcStop">&#9632; Stop</button>
+    </div>
+    <div class="pcnote">Two of your device's built-in voices reading a script built from this paper's abstract. It's a free preview &mdash; not a full AI conversation, and voice quality depends on your device.</div>
+
+    <div class="pcgen">
+      <div class="pcgenrow">
+        <select id="pcLang"><option value="en">English</option><option value="he">עברית</option></select>
+        <select id="pcVoice"></select>
+        <button class="savebtn" id="pcGen" style="flex:0 0 auto;padding:11px 16px;font-size:14px">&#128266; Generate MP3</button>
+      </div>
+      <div id="pcGenStatus" class="pcnote" style="margin:8px 0 0"></div>
+      <div id="pcGenOut"></div>
+      <div class="pcnote" style="margin-top:6px;opacity:.75">Real studio voice via your local TTS server (ElevenLabs). Requires the server running &mdash; see server/README.</div>
+    </div>
+
+    <div class="pctranscript" id="pcTranscript"></div>
+  </div>
+</div>
+
+<!-- Settings sheet -->
+<div class="overlay" id="ov-settings">
+  <div class="sheet">
+    <h3>Feed sources</h3>
+    <p class="hint">This defines <b>what gets fetched</b>. Papers matching any of these show up, newest first.</p>
+    <div class="group"><label>Keywords / topics <span>&mdash; e.g. intermittent fasting</span></label>
+      <div class="chips" id="chips-keywords"></div>
+      <div class="addrow"><input id="in-keywords" placeholder="Add a topic&hellip;"><button data-add="keywords">+</button></div></div>
+    <div class="group"><label>Journals <span>&mdash; type any name (matched to the exact journal) or tap from the list</span></label>
+      <div class="chips" id="chips-journals"></div>
+      <div class="addrow"><input id="in-journals" placeholder="Add a journal by name&hellip;"><button data-add="journals">+</button></div>
+      <div class="jcatalog" id="journalCatalog"></div></div>
+    <div class="group"><label>Researchers <span>&mdash; e.g. Walter Willett</span></label>
+      <div class="chips" id="chips-authors"></div>
+      <div class="addrow"><input id="in-authors" placeholder="Add a name&hellip;"><button data-add="authors">+</button></div></div>
+    <div class="group"><label>Journal feeds <span>&mdash; follow a journal directly by its RSS feed</span></label>
+      <div class="chips" id="chips-feeds"></div>
+      <div class="addrow"><input id="in-feeds" placeholder="Paste an RSS feed URL&hellip;"><button data-addfeed>+</button></div>
+      <div style="font-size:11.5px;color:var(--muted);margin-top:6px">Pulls newest articles straight from the journal (incl. advance-online). Search "[journal] RSS feed", or ask me and I'll find the exact URLs.</div></div>
+    <div class="group"><label>Databases</label>
+      <div class="sources">
+        <label class="srctoggle"><input type="checkbox" id="src-epmc"><span>Europe PMC / PubMed<div class="d">Biomedicine, figures, journal &amp; author precision</div></span></label>
+        <label class="srctoggle"><input type="checkbox" id="src-s2"><span>Semantic Scholar<div class="d">Broader fields (CS, psych, etc.) &mdash; keyword-driven</div></span></label>
+        <label class="srctoggle"><input type="checkbox" id="src-feeds"><span>Journal feeds<div class="d">Newest articles from journals you follow above</div></span></label>
+        <label class="srctoggle"><input type="checkbox" id="src-crossref"><span>Crossref<div class="d">Cross-publisher coverage; each hit is cross-checked against PubMed to fill in abstracts. Off by default.</div></span></label>
+        <label class="srctoggle"><input type="checkbox" id="src-openalex"><span>OpenAlex<div class="d">Broad open index with abstracts, citation counts, topics &amp; PDF links. Cross-checked against PubMed.</div></span></label>
+      </div></div>
+    <div class="group"><label>Show papers from the last</label>
+      <div class="daysrow"><input type="number" id="daysBack" min="1" max="365"> <span style="color:var(--muted)">days</span></div></div>
+    <button class="savebtn" id="settingsSave">Save &amp; refresh feed</button>
+  </div>
+</div>
+
+<!-- Filter sheet -->
+<div class="overlay" id="ov-filter">
+  <div class="sheet">
+    <h3>Filter what you see</h3>
+    <p class="hint">Narrows the papers currently shown (works on Home and inside folders).</p>
+    <div class="fld"><label>Keyword in title / abstract</label><input id="f-text" placeholder="e.g. fasting"></div>
+    <div class="fld"><label>Journal contains</label><input id="f-journal" placeholder="e.g. Lancet"></div>
+    <div class="fld"><label>Researcher contains</label><input id="f-author" placeholder="e.g. Willett"></div>
+    <div class="fld"><label>Minimum rating</label>
+      <div class="ratepick" id="f-rating">
+        <span class="star" data-n="1">&#9733;</span><span class="star" data-n="2">&#9733;</span>
+        <span class="star" data-n="3">&#9733;</span><span class="star" data-n="4">&#9733;</span>
+        <span class="star" data-n="5">&#9733;</span>
+        <span class="fchip clear" id="f-rating-clear" style="margin-left:8px">any</span>
+      </div></div>
+    <div class="fld"><label>Published within</label>
+      <select id="f-within">
+        <option value="0">Any time</option><option value="1">Last 24 hours</option>
+        <option value="7">Last 7 days</option><option value="30">Last 30 days</option>
+        <option value="90">Last 90 days</option>
+      </select></div>
+    <div class="btnrow">
+      <button class="ghostbtn" id="filterClear">Clear</button>
+      <button class="savebtn" id="filterApply">Apply filter</button>
+    </div>
+  </div>
+</div>
+
+<!-- Folder picker sheet -->
+<div class="overlay" id="ov-picker">
+  <div class="sheet">
+    <h3 id="pickerTitle">Save to folder</h3>
+    <p class="hint" id="pickerSub">Choose where to keep this paper.</p>
+    <div id="pickerList"></div>
+    <div class="addrow" style="margin-top:6px">
+      <input id="newFolderName" placeholder="New folder name&hellip;"><button id="newFolderAdd">+</button>
+    </div>
+    <div class="btnrow">
+      <button class="dangerbtn" id="pickerRemove" style="display:none">Remove</button>
+      <button class="savebtn" id="pickerDone">Done</button>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>
+const EPMC = "https://www.ebi.ac.uk/europepmc/webservices/rest";
+const S2 = "https://api.semanticscholar.org/graph/v1";
+const LS_FILTERS="paperfeed.filters.v2", LS_LASTSEEN="paperfeed.lastseen.v1",
+      LS_SAVED="paperfeed.saved.v1", LS_RATINGS="paperfeed.ratings.v1",
+      LS_FOLDERS="paperfeed.folders.v1", LS_FEEDFILTER="paperfeed.feedfilter.v1",
+      LS_SEEN="paperfeed.seen.v1", LS_UNREAD="paperfeed.unreadonly.v1";
+
+const DEFAULTS={keywords:["nutrition","diet","epidemiology"],journals:[],authors:[],feeds:[],daysBack:30,mode:"all",sources:{epmc:true,s2:true,feeds:true,crossref:false,openalex:true}};
+const RSS2JSON="https://api.rss2json.com/v1/api.json";
+const CROSSREF="https://api.crossref.org/works";
+const OPENALEX="https://api.openalex.org/works";
+const OPENALEX_SOURCES="https://api.openalex.org/sources";
+const OPENALEX_AUTHORS="https://api.openalex.org/authors";
+const LS_JOURNALCACHE="paperfeed.journalcache.v1";
+const LS_AUTHORCACHE="paperfeed.authorcache.v1";
+const MAILTO="liavalufer@gmail.com", APP_NAME="PaperFeed";
+
+let filters=load(LS_FILTERS,DEFAULTS);
+if(!filters.sources) filters.sources={epmc:true,s2:true,feeds:true,crossref:false,openalex:true};
+if(filters.sources.feeds===undefined) filters.sources.feeds=true;
+if(filters.sources.crossref===undefined) filters.sources.crossref=false;
+if(filters.sources.openalex===undefined) filters.sources.openalex=true;
+if(!filters.feeds) filters.feeds=[];
+if(!filters.mode) filters.mode="all";
+let journalCache=load(LS_JOURNALCACHE,{});   // journal name (lowercase) -> {sourceId, issn, display}
+let resolvedJournals={};                       // name -> resolved entry, populated before each fetch
+let authorCache=load(LS_AUTHORCACHE,{});     // author name (lowercase) -> {authorId, display}
+let resolvedAuthors={};
+let seen=load(LS_SEEN,{});                    // paper id -> timestamp (read/seen)
+let unreadOnly=localStorage.getItem(LS_UNREAD)==="1";
+function isSeen(id){ return !!seen[id]; }
+function markSeen(id){ if(!seen[id]){ seen[id]=Date.now(); persistState(); updateCaughtUp(); } }
+function unreadCount(){ return lastFeedItems.filter(it=>!isSeen(dedupeKey(it))).length; }
+function updateCaughtUp(){
+  const el=document.getElementById("ubCount"); if(!el) return;
+  const n=unreadCount();
+  el.textContent = n ? (n+" new") : "All caught up ✓";
+  el.classList.toggle("done", n===0);
+}
+let lastSeen=localStorage.getItem(LS_LASTSEEN)||"1970-01-01";
+let saved=load(LS_SAVED,{});
+let ratings=load(LS_RATINGS,{});
+let folders=load(LS_FOLDERS,null);
+if(!folders||!folders.length) folders=[{id:"f_read",name:"Read later"}];
+Object.keys(saved).forEach(id=>{ if(!saved[id].folderId) saved[id].folderId=folders[0].id; });
+let feedFilter=load(LS_FEEDFILTER,{text:"",journal:"",author:"",minRating:0,withinDays:0});
+let view="home";        // "home" | "folders" | "folder:<id>"
+let lastFeedItems=[], lastFeedNote="";
+
+function load(k,f){ try{ const v=JSON.parse(localStorage.getItem(k)); return v||f; }catch(e){ return f; } }
+function genId(){ return "f_"+Math.random().toString(36).slice(2,8); }
+
+/* ---------- unified state + cross-device sync (Supabase) ---------- */
+const SUPABASE_URL="https://eglzixtjslergvhhzeaf.supabase.co";
+const SUPABASE_KEY="sb_publishable_PUBN6yHYgTf8rDv1R0WFGg_NxxVQY9U"; // publishable key — safe in client; protection is auth + RLS
+const LS_STATE="paperfeed.state.v1";
+let sb=null; try{ if(window.supabase) sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY); }catch(e){}
+let currentUser=null, _localU=0, syncTimer=null, syncPending=null, applyingRemote=false;
+
+function collectState(){ return {filters,saved,ratings,folders,feedFilter,seen,unreadOnly,journalCache,authorCache,_u:Date.now()}; }
+function applyState(s){
+  if(!s||typeof s!=="object") return;
+  if(s.filters) filters=s.filters;
+  if(s.saved) saved=s.saved;
+  if(s.ratings) ratings=s.ratings;
+  if(Array.isArray(s.folders)&&s.folders.length) folders=s.folders;
+  if(s.feedFilter) feedFilter=s.feedFilter;
+  if(s.seen) seen=s.seen;
+  if(typeof s.unreadOnly==="boolean") unreadOnly=s.unreadOnly;
+  if(s.journalCache) journalCache=s.journalCache;
+  if(s.authorCache) authorCache=s.authorCache;
+}
+function writeLocal(s){ try{ localStorage.setItem(LS_STATE,JSON.stringify(s)); }catch(e){} }
+function persistState(){                 // called by every data change
+  if(applyingRemote) return;             // don't echo remote-applied changes straight back
+  const s=collectState(); _localU=s._u; writeLocal(s); scheduleSync(s);
+}
+// Old names kept working — they now route through the unified state.
+function saveFilters(){ persistState(); }
+function persistSaved(){ persistState(); }
+function persistRatings(){ persistState(); }
+function persistFolders(){ persistState(); }
+function persistFeedFilter(){ persistState(); }
+
+function scheduleSync(s){ syncPending=s; if(!sb||!currentUser) return; clearTimeout(syncTimer); syncTimer=setTimeout(pushNow,1200); }
+async function pushNow(){
+  if(!sb||!currentUser||!syncPending) return;
+  const s=syncPending; syncPending=null;
+  try{ const {error}=await sb.from("app_state").upsert({user_id:currentUser.id,state:s},{onConflict:"user_id"}); if(error) throw error; }
+  catch(e){ setTimeout(()=>scheduleSync(s),4000); }   // retry on failure
+}
+async function pullRemote(){
+  if(!sb||!currentUser) return;
+  try{
+    const {data,error}=await sb.from("app_state").select("state").eq("user_id",currentUser.id).maybeSingle();
+    if(error) return;
+    const r=data&&data.state;
+    if(r && (r._u||0) > (_localU||0)){ applyingRemote=true; applyState(r); applyingRemote=false; _localU=r._u; writeLocal(r); afterSync(); }
+    else { scheduleSync(collectState()); pushNow(); }  // local newer / no remote row yet → push up
+  }catch(e){}
+}
+function afterSync(){ try{ if(typeof updateSavedCount==="function") updateSavedCount(); if(view==="home"&&lastFeedItems.length&&typeof renderCurrent==="function") renderCurrent(); }catch(e){} }
+function subscribeRealtime(){
+  if(!sb||!currentUser) return;
+  sb.channel("app_state_"+currentUser.id)
+    .on("postgres_changes",{event:"*",schema:"public",table:"app_state",filter:"user_id=eq."+currentUser.id},payload=>{
+      const r=payload.new&&payload.new.state;
+      if(r && (r._u||0) > (_localU||0)){ applyingRemote=true; applyState(r); applyingRemote=false; _localU=r._u; writeLocal(r); afterSync(); }
+    }).subscribe();
+}
+function hydrateLocal(){ const s=load(LS_STATE,null); if(s){ applyingRemote=true; applyState(s); applyingRemote=false; _localU=s._u||0; } }
+
+/* ---------- helpers ---------- */
+function daysAgoISO(n){ const d=new Date(); d.setDate(d.getDate()-n); return d.toISOString().slice(0,10); }
+function esc(s){ return (s||"").replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+function stripTags(s){ return (s||"").replace(/<[^>]+>/g,""); }
+function shorten(s,n){ return s&&s.length>n?s.slice(0,n-1)+"…":(s||""); }
+function relativeDate(iso){
+  if(!iso) return "";
+  if(/^\d{4}$/.test(iso)) return iso;
+  const then=new Date(iso+"T00:00:00"), days=Math.floor((Date.now()-then.getTime())/86400000);
+  if(days<0) return then.toLocaleDateString(undefined,{month:"short",year:"numeric"})+" · ahead of print";
+  if(days<=0) return "today"; if(days===1) return "yesterday"; if(days<30) return days+" days ago";
+  return then.toLocaleDateString(undefined,{month:"short",day:"numeric",year:"numeric"});
+}
+function todayISO(){ return daysAgoISO(0); }
+// If a publication date is in the future (print-ahead), fall back to the real "appeared" date.
+function realDate(pubISO, appearedISO){
+  if(pubISO && /^\d{4}-\d{2}-\d{2}$/.test(pubISO) && pubISO>todayISO()) return appearedISO||pubISO;
+  return pubISO||appearedISO||"";
+}
+function dedupeKey(it){ return it.doi?"doi:"+it.doi.toLowerCase():"t:"+(it.title||"").toLowerCase().replace(/[^a-z0-9]/g,"").slice(0,60); }
+function waShareLink(it){
+  const when=relativeDate(it.dateISO);
+  return `https://wa.me/?text=${encodeURIComponent(`${it.title}\n${it.journal||it.source}${when?" · "+when:""}\n${it.link}`)}`;
+}
+
+/* ---------- themed cover (decorative, never fabricated data) ---------- */
+const COVER_GRADS=[["#2b3a67","#1f6f6f"],["#3a1f4a","#5b2a86"],["#123a2a","#2e6f4a"],
+  ["#4a2a1f","#864a2a"],["#1f2a4a","#2a5b86"],["#3a2a1f","#6f5b2a"],["#2a1f3a","#4a2a6f"]];
+const COVER_ICONS=[
+  [/nutri|diet|food|eat|obes|weight|vitamin|calor/,"🥗"],[/gut|microbi|bacter|probiot/,"🦠"],
+  [/brain|neuro|cogniti|alzheim|demen|memory/,"🧠"],[/heart|cardi|vascular|hypertens|blood pressure/,"🫀"],
+  [/cancer|onco|tumor|carcino|genom|dna/,"🧬"],[/diabet|glucose|insulin|metabol/,"🩸"],
+  [/child|pediatr|infant|matern|pregnan|birth/,"👶"],[/sleep|circadian/,"😴"],
+  [/exercise|physical activity|fitness|sport|muscle/,"🏃"],[/mental|depress|anxi|psych|stress/,"🧩"],
+  [/covid|virus|infect|vaccin|immun|pathogen/,"💉"],[/environ|climate|pollut|sustain|carbon/,"🌍"]];
+function pickCover(it){
+  const s=((it.title||"")+" "+(it.journal||"")+" "+(it.abstract||"")).toLowerCase();
+  let icon="🔬"; for(const [re,em] of COVER_ICONS){ if(re.test(s)){ icon=em; break; } }
+  let h=0, key=(it.journal||it.title||""); for(let i=0;i<key.length;i++) h=(h*31+key.charCodeAt(i))>>>0;
+  const g=COVER_GRADS[h%COVER_GRADS.length];
+  return {icon,g};
+}
+
+/* ---------- journals: catalog + exact resolution ---------- */
+const JOURNAL_CATALOG=[
+  {cat:"General medicine", items:["The New England Journal of Medicine","The Lancet","JAMA","BMJ","Annals of Internal Medicine","Nature Medicine","JAMA Internal Medicine","PLOS Medicine"]},
+  {cat:"Nutrition", items:["The American Journal of Clinical Nutrition","The Journal of Nutrition","Nutrients","Advances in Nutrition","Nutrition Reviews","British Journal of Nutrition","Clinical Nutrition","European Journal of Nutrition","Public Health Nutrition","The American Journal of Clinical Nutrition"]},
+  {cat:"Gastroenterology & Hepatology", items:["Gastroenterology","Gut","The American Journal of Gastroenterology","Clinical Gastroenterology and Hepatology","Journal of Hepatology","Hepatology","The Lancet Gastroenterology & Hepatology","Alimentary Pharmacology & Therapeutics"]},
+  {cat:"Diabetes & Endocrinology", items:["Diabetes Care","Diabetes","Diabetologia","The Lancet Diabetes & Endocrinology","The Journal of Clinical Endocrinology & Metabolism","Obesity","Endocrine Reviews"]},
+  {cat:"Cardiology", items:["Circulation","European Heart Journal","Journal of the American College of Cardiology","JAMA Cardiology"]},
+  {cat:"Epidemiology & Public Health", items:["International Journal of Epidemiology","American Journal of Epidemiology","The Lancet Public Health","Epidemiology"]},
+];
+// De-dupe catalog names while preserving category grouping.
+JOURNAL_CATALOG.forEach(g=>{ g.items=[...new Set(g.items)]; });
+
+function activeParts(){
+  const m=filters.mode||"all";
+  return {
+    keywords:(m==="all"||m==="keywords")?(filters.keywords||[]):[],
+    authors:(m==="all"||m==="authors")?(filters.authors||[]):[],
+    journals:(m==="all"||m==="journals")?(filters.journals||[]):[],
+  };
+}
+// Resolve journal names to exact OpenAlex sources (cached). Never asks the user for an ISSN.
+async function resolveJournals(names){
+  resolvedJournals={};
+  for(const name of (names||[])){
+    const key=name.toLowerCase().trim();
+    if(journalCache[key]){ resolvedJournals[name]=journalCache[key]; continue; }
+    try{
+      const url=`${OPENALEX_SOURCES}?search=${encodeURIComponent(name)}&per-page=1&mailto=${MAILTO}`;
+      const data=await robustFetchJSON(url,{timeout:10000,retries:1});
+      const s=data&&data.results&&data.results[0];
+      if(s){
+        const entry={sourceId:String(s.id||"").split("/").pop(), issn:s.issn_l||"", display:s.display_name||name};
+        journalCache[key]=entry; resolvedJournals[name]=entry; persistState();
+        continue;
+      }
+    }catch(e){}
+    resolvedJournals[name]={sourceId:"",issn:"",display:name};  // fallback: name-only
+  }
+}
+function resolvedFor(names){ return (names||[]).map(n=>resolvedJournals[n]||{sourceId:"",issn:"",display:n}); }
+// Resolve researcher names to exact OpenAlex authors (cached). Add by name only.
+async function resolveAuthors(names){
+  resolvedAuthors={};
+  for(const name of (names||[])){
+    const key=name.toLowerCase().trim();
+    if(authorCache[key]){ resolvedAuthors[name]=authorCache[key]; continue; }
+    try{
+      const url=`${OPENALEX_AUTHORS}?search=${encodeURIComponent(name)}&per-page=1&mailto=${MAILTO}`;
+      const data=await robustFetchJSON(url,{timeout:10000,retries:1});
+      const s=data&&data.results&&data.results[0];
+      if(s){
+        const entry={authorId:String(s.id||"").split("/").pop(), display:s.display_name||name};
+        authorCache[key]=entry; resolvedAuthors[name]=entry; persistState(); continue;
+      }
+    }catch(e){}
+    resolvedAuthors[name]={authorId:"",display:name};   // fallback: name-only (Europe PMC AUTH still works)
+  }
+}
+function resolvedAuthorsFor(names){ return (names||[]).map(n=>resolvedAuthors[n]||{authorId:"",display:n}); }
+
+/* ---------- Europe PMC ---------- */
+function epmcQuery(){
+  const a=activeParts(); const parts=[];
+  a.keywords.forEach(k=>parts.push(`"${k}"`));
+  a.authors.forEach(x=>parts.push(`AUTH:"${x}"`));
+  resolvedFor(a.journals).forEach(j=>parts.push(j.issn?`ISSN:"${j.issn}"`:`JOURNAL:"${j.display}"`)); // exact by ISSN
+  const interest=parts.length?`(${parts.join(" OR ")})`:"*";
+  return `${interest} AND (FIRST_PDATE:[${daysAgoISO(filters.daysBack||30)} TO ${daysAgoISO(0)}]) AND HAS_ABSTRACT:Y AND (SRC:MED OR SRC:PMC)`;
+}
+async function fetchEPMC(){
+  const a=activeParts();
+  if(!a.keywords.length && !a.authors.length && !a.journals.length) return [];   // nothing active → don't flood with "*"
+  const url=`${EPMC}/search?query=${encodeURIComponent(epmcQuery())}&resultType=core&synonym=true&sort=${encodeURIComponent("P_PDATE_D desc")}&format=json&pageSize=40`;
+  const res=await fetch(url); if(!res.ok) throw new Error("Europe PMC "+res.status);
+  const data=await res.json(); const rows=(data.resultList&&data.resultList.result)||[];
+  return rows.map(r=>({source:"PubMed",doi:r.doi||"",title:r.title||"Untitled",
+    abstract:r.abstractText?stripTags(r.abstractText):"",authors:r.authorString||"",
+    journal:(r.journalInfo&&r.journalInfo.journal&&r.journalInfo.journal.title)||r.source||"",
+    dateISO:r.firstPublicationDate||(r.journalInfo&&r.journalInfo.printPublicationDate)||"",
+    pmcid:r.pmcid||"",isOA:r.isOpenAccess==="Y"||r.inEPMC==="Y",
+    link:r.doi?`https://doi.org/${r.doi}`:(r.pmid?`https://europepmc.org/article/MED/${r.pmid}`:`https://europepmc.org/search?query=${encodeURIComponent(r.title||"")}`)}));
+}
+/* ---------- Semantic Scholar ---------- */
+async function fetchS2(){
+  const a=activeParts();                       // S2 has no exact journal/author filter → keyword-driven only
+  const q=a.keywords.join(" ").trim(); if(!q) return [];
+  const fields="title,abstract,authors,venue,publicationDate,year,externalIds,openAccessPdf,url,isOpenAccess";
+  const url=`${S2}/paper/search?query=${encodeURIComponent(q)}&fields=${fields}&limit=40&publicationDateOrYear=${daysAgoISO(filters.daysBack||30)}:${daysAgoISO(0)}`;
+  const res=await fetch(url); if(!res.ok) throw new Error("Semantic Scholar "+res.status);
+  const data=await res.json(); const rows=data.data||[];
+  return rows.map(r=>({source:"Semantic Scholar",doi:(r.externalIds&&r.externalIds.DOI)||"",
+    title:r.title||"Untitled",abstract:r.abstract||"",authors:(r.authors||[]).map(a=>a.name).join(", "),
+    journal:r.venue||"",dateISO:r.publicationDate||(r.year?String(r.year):""),pmcid:"",isOA:!!r.isOpenAccess,
+    link:(r.openAccessPdf&&r.openAccessPdf.url)||r.url||(r.externalIds&&r.externalIds.DOI?`https://doi.org/${r.externalIds.DOI}`:"#")}));
+}
+
+/* ---------- Crossref (complementary, cross-checked vs PubMed) ---------- */
+function sleep(ms){ return new Promise(r=>setTimeout(r,ms)); }
+function crDate(dp){ if(!dp||!dp.length||!dp[0]) return ""; const y=dp[0],m=dp[1],d=dp[2];
+  if(!m) return String(y); return `${y}-${String(m).padStart(2,"0")}-${String(d||1).padStart(2,"0")}`; }
+
+/* Clean, reusable search function (step 8) with full error handling (step 9). */
+async function crossrefSearch({query="",yearFrom=null,yearTo=null,rows=20,type="journal-article",sort="published",order="desc",issns=[],authorQuery=""}={}){
+  const filterParts=[];
+  if(type) filterParts.push("type:"+type);
+  if(yearFrom) filterParts.push("from-pub-date:"+yearFrom+"-01-01");
+  if(yearTo) filterParts.push("until-pub-date:"+yearTo+"-12-31");
+  (issns||[]).forEach(i=>filterParts.push("issn:"+i));   // exact journal(s)
+  const params=new URLSearchParams();
+  if(query) params.set("query",query);
+  if(authorQuery) params.set("query.author",authorQuery);   // author-specific, not free text
+  params.set("rows",String(Math.max(1,Math.min(1000,rows))));
+  if(filterParts.length) params.set("filter",filterParts.join(","));
+  if(sort){ params.set("sort",sort); params.set("order",order); }
+  params.set("mailto",MAILTO);           // polite-pool identifier
+  // NOTE: browsers forbid setting a custom User-Agent header on fetch, so `mailto` is our identifier.
+  const url=`${CROSSREF}?${params.toString()}`;
+  const maxRetries=3;
+  for(let attempt=0;attempt<=maxRetries;attempt++){
+    const ctrl=new AbortController(); const timer=setTimeout(()=>ctrl.abort(),12000); // timeout
+    try{
+      const res=await fetch(url,{signal:ctrl.signal,headers:{Accept:"application/json"}});
+      clearTimeout(timer);
+      if(res.status===429||res.status>=500){                 // rate-limit / server error → backoff
+        if(attempt<maxRetries){ const ra=parseFloat(res.headers.get("retry-after"));
+          await sleep((isNaN(ra)?Math.pow(2,attempt):ra)*1000+Math.random()*300); continue; }
+        throw new Error("Crossref HTTP "+res.status);
+      }
+      if(!res.ok) throw new Error("Crossref HTTP "+res.status);  // other HTTP errors
+      const data=await res.json();
+      if(!data||data.status!=="ok"||!data.message) throw new Error("Crossref: unexpected payload");
+      return data.message.items||[];                            // missing items → []
+    }catch(err){
+      clearTimeout(timer);
+      const retriable=err.name==="AbortError"||/network|failed|fetch/i.test(err.message||"");
+      if(attempt<maxRetries&&retriable){ await sleep(Math.pow(2,attempt)*1000+Math.random()*300); continue; }
+      throw err;
+    }
+  }
+  return [];
+}
+function normalizeCrossref(it){
+  const title=(it.title&&it.title[0])?it.title[0]:"Untitled";
+  const sub=(it.subtitle&&it.subtitle[0])?": "+it.subtitle[0]:"";
+  const authors=(it.author||[]).map(a=>[a.given,a.family].filter(Boolean).join(" ")).filter(Boolean).join(", ");
+  const journal=(it["container-title"]&&it["container-title"][0])||(it["short-container-title"]&&it["short-container-title"][0])||"";
+  const dp=(it.issued&&it.issued["date-parts"]&&it.issued["date-parts"][0])||(it.published&&it.published["date-parts"]&&it.published["date-parts"][0])||null;
+  const createdDp=(it.created&&it.created["date-parts"]&&it.created["date-parts"][0])||null;
+  const dateISO=realDate(crDate(dp), crDate(createdDp));   // future print date -> real registration date
+  return {source:"Crossref",doi:it.DOI||"",title:title+sub,
+    abstract:it.abstract?stripTags(it.abstract):"",   // Crossref abstract is JATS XML; strip. Never fabricated.
+    authors,journal,dateISO,pmcid:"",isOA:false,imageUrl:"",
+    link:it.URL||(it.DOI?"https://doi.org/"+it.DOI:"#")};
+}
+async function fetchCrossrefFeed(){
+  const a=activeParts(); const m=filters.mode||"all";
+  const query=a.keywords.join(" ").trim();
+  const authorQuery=(m==="authors")?a.authors.join(" ").trim():"";
+  const issns=(m==="journals")?resolvedFor(a.journals).map(j=>j.issn).filter(Boolean):[];
+  if(!query && !authorQuery && !issns.length) return [];
+  const now=new Date(), from=new Date(); from.setDate(now.getDate()-(filters.daysBack||30));
+  const items=await crossrefSearch({query,authorQuery,yearFrom:from.getFullYear(),yearTo:now.getFullYear(),rows:40,type:"journal-article",issns});
+  const cutoff=filters.daysBack||30;
+  return items.map(normalizeCrossref).filter(x=>{
+    if(!x.dateISO||/^\d{4}$/.test(x.dateISO)) return true;
+    const days=(Date.now()-new Date(x.dateISO+"T00:00:00").getTime())/86400000;
+    return days<=cutoff+1;
+  });
+}
+/* Cross-check a Crossref-only paper against Europe PMC/PubMed by DOI to enrich it. */
+async function enrichFromEPMC(it){
+  if(!it.doi) return;
+  try{
+    const url=`${EPMC}/search?query=${encodeURIComponent('DOI:"'+it.doi+'"')}&resultType=core&format=json&pageSize=1`;
+    const res=await fetch(url); if(!res.ok) return;
+    const data=await res.json(); const r=data.resultList&&data.resultList.result&&data.resultList.result[0]; if(!r) return;
+    if(!it.abstract&&r.abstractText) it.abstract=stripTags(r.abstractText);
+    if(!it.pmcid&&r.pmcid) it.pmcid=r.pmcid;
+    if(!it.authors&&r.authorString) it.authors=r.authorString;
+    if(!it.journal&&r.journalInfo&&r.journalInfo.journal) it.journal=r.journalInfo.journal.title;
+    if(r.isOpenAccess==="Y") it.isOA=true;
+    it.crossChecked=true;   // confirmed present in PubMed/Europe PMC
+  }catch(e){}
+}
+
+/* ---------- OpenAlex (abstracts via inverted index, cross-checked) ---------- */
+async function robustFetchJSON(url,{timeout=12000,retries=2}={}){   // timeout + backoff + retries
+  for(let a=0;a<=retries;a++){
+    const ctrl=new AbortController(), t=setTimeout(()=>ctrl.abort(),timeout);
+    try{
+      const res=await fetch(url,{signal:ctrl.signal,headers:{Accept:"application/json"}});
+      clearTimeout(t);
+      if((res.status===429||res.status>=500)&&a<retries){ await sleep(Math.pow(2,a)*800+Math.random()*300); continue; }
+      if(!res.ok) throw new Error("HTTP "+res.status);
+      return await res.json();
+    }catch(e){ clearTimeout(t);
+      if(a<retries && e.name==="AbortError"){ await sleep(Math.pow(2,a)*800); continue; }
+      if(a>=retries) throw e;
+    }
+  }
+  throw new Error("fetch failed");
+}
+/* Rebuild a readable abstract from OpenAlex's abstract_inverted_index (word -> [positions]). */
+function reconstructAbstract(inv){
+  if(!inv||typeof inv!=="object") return "";
+  const pos=[]; for(const w in inv){ (inv[w]||[]).forEach(i=>pos.push([i,w])); }
+  if(!pos.length) return "";
+  pos.sort((a,b)=>a[0]-b[0]);
+  return pos.map(p=>p[1]).join(" ");
+}
+function normalizeOpenAlex(w){
+  const authors=(w.authorships||[]).map(a=>a.author&&a.author.display_name).filter(Boolean).join(", ");
+  const loc=w.primary_location||{}, best=w.best_oa_location||{}, oa=w.open_access||{};
+  const doi=(w.doi||"").replace("https://doi.org/","");
+  return {source:"OpenAlex",doi,title:w.display_name||"Untitled",
+    abstract:reconstructAbstract(w.abstract_inverted_index),   // never fabricated; "" if none
+    authors, journal:(loc.source&&loc.source.display_name)||"",
+    dateISO:realDate(w.publication_date||"", w.created_date?String(w.created_date).slice(0,10):"")||(w.publication_year?String(w.publication_year):""),
+    pmcid:"", isOA:!!oa.is_oa, imageUrl:"",
+    link:loc.landing_page_url||(doi?"https://doi.org/"+doi:"#"),
+    citedBy:(typeof w.cited_by_count==="number"?w.cited_by_count:null),
+    topic:(w.primary_topic&&w.primary_topic.display_name)||"",
+    pdfUrl:best.pdf_url||loc.pdf_url||""};
+}
+async function fetchOpenAlex(){
+  const a=activeParts(); const m=filters.mode||"all";
+  const search=a.keywords.join(" ").trim();                                  // keywords only
+  const jids=(m==="journals")?resolvedFor(a.journals).map(j=>j.sourceId).filter(Boolean):[];      // journal-scope only in Journals mode
+  const aids=(m==="authors")?resolvedAuthorsFor(a.authors).map(x=>x.authorId).filter(Boolean):[]; // author-scope only in Authors mode
+  if(!search && !jids.length && !aids.length) return [];
+  const filterParts=[`from_publication_date:${daysAgoISO(filters.daysBack||30)}`,`to_publication_date:${daysAgoISO(0)}`,`type:article`];
+  if(jids.length) filterParts.push(`primary_location.source.id:${jids.join("|")}`);          // exact journals
+  if(aids.length) filterParts.push(`authorships.author.id:${aids.join("|")}`);               // exact authors
+  if(!jids.length && !aids.length) filterParts.push(`primary_location.source.is_core:true`); // quality when keyword-driven
+  const select="id,display_name,authorships,publication_year,publication_date,created_date,primary_location,best_oa_location,doi,cited_by_count,type,open_access,primary_topic,abstract_inverted_index";
+  const params=new URLSearchParams();
+  if(search) params.set("search",search);
+  params.set("filter",filterParts.join(","));
+  params.set("sort","publication_date:desc");
+  params.set("per-page","40");
+  params.set("select",select);
+  params.set("mailto",MAILTO);   // polite pool (no key needed on the free tier)
+  const data=await robustFetchJSON(`${OPENALEX}?${params.toString()}`);
+  return ((data&&data.results)||[]).map(normalizeOpenAlex);
+}
+
+/* ---------- Journal RSS feeds (via free relay) ---------- */
+function hostOf(u){ try{ return new URL(u).hostname.replace(/^www\./,""); }catch(e){ return u; } }
+function extractDOI(s){ const m=(s||"").match(/10\.\d{4,9}\/[^\s"'<>]+/); return m?m[0].replace(/[.,;]+$/,""):""; }
+function normalizeFeedItem(it,jname){
+  const iso=(it.pubDate||"").slice(0,10);
+  const img=it.thumbnail||(it.enclosure&&it.enclosure.link)||"";
+  return {source:"Journal",doi:extractDOI(it.guid||it.link||""),title:it.title||"Untitled",
+    abstract:stripTags(it.description||it.content||""),authors:it.author||"",journal:jname,
+    dateISO:/^\d{4}-\d{2}-\d{2}$/.test(iso)?iso:"",pmcid:"",isOA:false,imageUrl:img,link:it.link||"#"};
+}
+async function fetchOneFeed(f){
+  const cutoff=filters.daysBack||30;
+  const url=`${RSS2JSON}?rss_url=${encodeURIComponent(f.url)}&count=25`;
+  const res=await fetch(url); if(!res.ok) throw new Error("feed");
+  const data=await res.json(); if(data.status!=="ok"||!Array.isArray(data.items)) throw new Error("feed");
+  if(data.feed&&data.feed.title&&(!f.name||f.name===hostOf(f.url))){ f.name=data.feed.title; saveFilters(); }
+  const jname=(data.feed&&data.feed.title)||f.name||"Journal feed";
+  return data.items.map(it=>normalizeFeedItem(it,jname)).filter(x=>{
+    if(!x.dateISO) return true;
+    const days=(Date.now()-new Date(x.dateISO+"T00:00:00").getTime())/86400000;
+    return days<=cutoff+0.5;
+  });
+}
+async function fetchAllFeeds(){
+  const feeds=(filters.feeds||[]); if(!feeds.length) return [];
+  const settled=await Promise.allSettled(feeds.map(fetchOneFeed));
+  let items=[]; settled.forEach(s=>{ if(s.status==="fulfilled") items=items.concat(s.value); });
+  return items;
+}
+
+/* ---------- orchestrate fetch ---------- */
+async function fetchFeed(){
+  const feed=document.getElementById("feed");
+  document.getElementById("srcnote").textContent="";
+  feed.innerHTML=`<div class="state"><div class="spinner"></div>Finding new papers&hellip;</div>`;
+  const ap=activeParts();
+  if(ap.journals.length) await resolveJournals(ap.journals); else resolvedJournals={};  // exact journal lookup (cached)
+  if(ap.authors.length) await resolveAuthors(ap.authors); else resolvedAuthors={};      // exact author lookup (cached)
+  const jobs=[];
+  if(filters.sources.epmc) jobs.push(["PubMed",fetchEPMC()]);
+  if(filters.sources.s2)   jobs.push(["Semantic Scholar",fetchS2()]);
+  if(filters.sources.feeds && (filters.feeds||[]).length) jobs.push(["Journal feeds",fetchAllFeeds()]);
+  if(filters.sources.crossref) jobs.push(["Crossref",fetchCrossrefFeed()]);
+  if(filters.sources.openalex) jobs.push(["OpenAlex",fetchOpenAlex()]);
+  if(!jobs.length){ feed.innerHTML=`<div class="state"><div class="big">&#9881;</div>No sources selected.<br>Turn one on in Settings.</div>`; return; }
+  const settled=await Promise.allSettled(jobs.map(j=>j[1])); const failed=[]; let items=[];
+  settled.forEach((s,i)=>{ if(s.status==="fulfilled") items=items.concat(s.value); else failed.push(jobs[i][0]); });
+  const score=it=>(it.pmcid?2:0)+(it.imageUrl?2:0)+(it.abstract?1:0);
+  const map=new Map();
+  items.forEach(it=>{ const k=dedupeKey(it), cur=map.get(k);
+    if(!cur){ map.set(k,it); return; }
+    if(score(it)>score(cur)) map.set(k,it); });
+  let merged=[...map.values()];
+  // Cross-check: enrich Crossref-only papers that lack an abstract via Europe PMC/PubMed (by DOI).
+  const toEnrich=merged.filter(m=>(m.source==="Crossref"||m.source==="OpenAlex")&&!m.abstract&&m.doi).slice(0,15);
+  if(toEnrich.length) await Promise.allSettled(toEnrich.map(enrichFromEPMC));
+  const sk=d=>/^\d{4}$/.test(d)?d+"-01-01":(d||"0000-00-00");
+  merged.sort((a,b)=>sk(b.dateISO).localeCompare(sk(a.dateISO)));
+  lastFeedItems=merged;
+  const usedSrc=[...new Set(merged.map(m=>m.source))];
+  lastFeedNote=merged.length?`${merged.length} papers &middot; from ${usedSrc.join(" + ")}`
+      +(failed.length?`<br><span style="color:#e08">${failed.join(" & ")} unavailable right now</span>`:``):"";
+  localStorage.setItem(LS_LASTSEEN,daysAgoISO(0));
+  if(view==="home") renderHome();
+}
+
+/* ---------- filtering ---------- */
+function filterActive(){ const f=feedFilter; return !!(f.text||f.journal||f.author||f.minRating||f.withinDays); }
+function passesFilter(it){
+  const f=feedFilter, id=dedupeKey(it);
+  if(f.text){ const hay=((it.title||"")+" "+(it.abstract||"")+" "+(it.authors||"")).toLowerCase(); if(!hay.includes(f.text.toLowerCase())) return false; }
+  if(f.journal && !((it.journal||"").toLowerCase().includes(f.journal.toLowerCase()))) return false;
+  if(f.author && !((it.authors||"").toLowerCase().includes(f.author.toLowerCase()))) return false;
+  if(f.minRating>0 && (ratings[id]||0)<f.minRating) return false;
+  if(f.withinDays>0){ const d=it.dateISO; if(!d) return false;
+    const iso=/^\d{4}$/.test(d)?d+"-01-01":d; const days=(Date.now()-new Date(iso+"T00:00:00").getTime())/86400000;
+    if(days>f.withinDays) return false; }
+  return true;
+}
+
+/* ---------- views ---------- */
+function renderList(items){
+  const feed=document.getElementById("feed"); feed.innerHTML="";
+  items.forEach(it=>feed.appendChild(card(it))); observeFigures(); observeSeen();
+}
+/* auto-mark a card "read" after it stays in view for ~2s */
+let seenObserver; const dwellTimers=new WeakMap();
+function observeSeen(){
+  if(seenObserver) seenObserver.disconnect();
+  seenObserver=new IntersectionObserver(entries=>{
+    entries.forEach(e=>{
+      const el=e.target;
+      if(e.isIntersecting && e.intersectionRatio>=0.5){
+        if(!dwellTimers.has(el)){
+          const t=setTimeout(()=>{
+            markSeen(el.dataset.id);
+            el.classList.add("read");
+            const b=el.querySelector(".newbadge"); if(b) b.remove();
+            dwellTimers.delete(el); if(seenObserver) seenObserver.unobserve(el);
+          },2000);
+          dwellTimers.set(el,t);
+        }
+      } else if(dwellTimers.has(el)){ clearTimeout(dwellTimers.get(el)); dwellTimers.delete(el); }
+    });
+  },{threshold:[0,0.5,1]});
+  document.querySelectorAll(".card[data-id]").forEach(c=>{ if(!isSeen(c.dataset.id)) seenObserver.observe(c); });
+}
+function filterChipsHTML(){
+  if(!filterActive()) return "";
+  const f=feedFilter, bits=[];
+  if(f.text) bits.push(`"${esc(f.text)}"`);
+  if(f.journal) bits.push(`journal: ${esc(f.journal)}`);
+  if(f.author) bits.push(`author: ${esc(f.author)}`);
+  if(f.minRating) bits.push(`&#9733;&ge;${f.minRating}`);
+  if(f.withinDays) bits.push(`&le;${f.withinDays}d`);
+  return `<span class="fchip"><b>Filter:</b> ${bits.join(" &middot; ")}</span><span class="fchip clear" id="clearFilterChip">clear &times;</span>`;
+}
+function bindClearChip(){ const c=document.getElementById("clearFilterChip"); if(c) c.onclick=()=>{ clearFilter(); }; }
+
+function emptyMsg(){
+  const m=filters.mode||"all";
+  if(m==="journals" && !(filters.journals||[]).length) return "No journals selected yet.<br>Open Settings and tap the journals you want.";
+  if(m==="authors" && !(filters.authors||[]).length) return "No researchers added yet.<br>Add names in Settings.";
+  if(m==="keywords" && !(filters.keywords||[]).length) return "No keywords added yet.<br>Add topics in Settings.";
+  return "No new papers in this window.<br>Try a longer day range in Settings, or another mode.";
+}
+function renderHome(){
+  view="home"; setActiveNav("home");
+  const modes=[["all","All"],["journals","Journals"],["keywords","Keywords"],["authors","Authors"]];
+  document.getElementById("pagehead").innerHTML=
+    `<div class="homehead">
+       <div class="modeseg">${modes.map(([m,l])=>`<button class="modebtn${(filters.mode||"all")===m?' on':''}" data-mode="${m}">${l}</button>`).join("")}</div>
+       <div class="unreadbar">
+         <button class="ubtoggle${unreadOnly?' on':''}" id="unreadToggle">Unread only</button>
+         <span class="ubcount" id="ubCount"></span>
+         <button class="ubmark" id="markAll">Mark all read</button>
+       </div>
+     </div>`;
+  document.querySelectorAll(".modebtn").forEach(b=>{ b.onclick=()=>{ filters.mode=b.dataset.mode; saveFilters(); fetchFeed(); }; });
+  document.getElementById("unreadToggle").onclick=()=>{ unreadOnly=!unreadOnly; persistState(); renderHome(); };
+  document.getElementById("markAll").onclick=()=>{ lastFeedItems.forEach(it=>{ seen[dedupeKey(it)]=Date.now(); }); persistState(); renderHome(); };
+  const ap=activeParts();
+  const interest=[...ap.keywords,...ap.journals,...ap.authors];   // show only the active mode's terms
+  const tb=document.getElementById("toolbar");
+  tb.innerHTML = filterActive()
+    ? filterChipsHTML()
+    : (interest.length?interest.map(f=>`<span class="fchip"><b>${esc(f)}</b></span>`).join("")+`<span class="fchip">last <b>${filters.daysBack}</b>d</span>`
+       :`<span class="fchip">Nothing set for this mode &mdash; add it in Settings</span>`);
+  bindClearChip();
+  let items=lastFeedItems.filter(passesFilter);
+  if(unreadOnly) items=items.filter(it=>!isSeen(dedupeKey(it)));
+  if(!lastFeedItems.length){ document.getElementById("feed").innerHTML=`<div class="state"><div class="big">&#128300;</div>${emptyMsg()}</div>`; }
+  else if(!items.length){
+    document.getElementById("feed").innerHTML = unreadOnly
+      ? `<div class="state"><div class="big">&#127881;</div>You're all caught up!<br>No unread papers right now.</div>`
+      : `<div class="state"><div class="big">&#128300;</div>Nothing matches your filter.<br>Loosen it in Filter, or clear it above.</div>`;
+  }
+  else renderList(items);
+  const nUnread=unreadCount();
+  document.getElementById("srcnote").innerHTML = filterActive()
+    ? `${items.length} shown of ${lastFeedItems.length}`
+    : (lastFeedNote + (lastFeedItems.length?` &middot; ${nUnread?nUnread+" unread":"all caught up ✓"}`:""));
+  updateCaughtUp();
+}
+function renderFolders(){
+  view="folders"; setActiveNav("folders");
+  document.getElementById("toolbar").innerHTML="";
+  document.getElementById("srcnote").innerHTML="";
+  document.getElementById("pagehead").innerHTML=`<h1>Folders</h1><button class="addfolderbtn" id="newFolderTop">+ New folder</button>`;
+  document.getElementById("newFolderTop").onclick=()=>{
+    const name=prompt("Folder name?"); if(name&&name.trim()){ folders.push({id:genId(),name:name.trim()}); persistFolders(); renderFolders(); }
+  };
+  const counts={}; Object.values(saved).forEach(s=>{ counts[s.folderId]=(counts[s.folderId]||0)+1; });
+  const feed=document.getElementById("feed");
+  feed.innerHTML=`<div class="foldergrid">`+folders.map(f=>
+    `<div class="foldercard" data-fid="${f.id}">
+       <button class="del" data-del="${f.id}" title="Delete folder">&times;</button>
+       <div class="fi">&#128193;</div><div class="fn">${esc(f.name)}</div>
+       <div class="fc">${counts[f.id]||0} paper${(counts[f.id]||0)===1?"":"s"}</div>
+     </div>`).join("")+`</div>`;
+  feed.querySelectorAll(".foldercard").forEach(fc=>{
+    fc.onclick=e=>{ if(e.target.dataset.del) return; renderFolder(fc.dataset.fid); };
+  });
+  feed.querySelectorAll("[data-del]").forEach(b=>{
+    b.onclick=e=>{ e.stopPropagation(); const fid=b.dataset.del;
+      const n=Object.values(saved).filter(s=>s.folderId===fid).length;
+      if(confirm(`Delete this folder${n?` and remove its ${n} saved paper(s)`:""}?`)){
+        Object.keys(saved).forEach(id=>{ if(saved[id].folderId===fid) delete saved[id]; });
+        folders=folders.filter(f=>f.id!==fid); persistFolders(); persistSaved(); renderFolders(); }
+    };
+  });
+}
+function renderFolder(fid){
+  view="folder:"+fid; setActiveNav("folders");
+  const folder=folders.find(f=>f.id===fid)||{name:"Folder"};
+  document.getElementById("pagehead").innerHTML=`<button class="backbtn" id="backFolders">&#8592; Folders</button><h1>${esc(folder.name)}</h1>`;
+  document.getElementById("backFolders").onclick=renderFolders;
+  document.getElementById("toolbar").innerHTML=filterActive()?filterChipsHTML():"";
+  bindClearChip();
+  let items=Object.values(saved).filter(s=>s.folderId===fid).sort((a,b)=>(b.savedAt||0)-(a.savedAt||0));
+  items=items.filter(passesFilter);
+  const feed=document.getElementById("feed");
+  document.getElementById("srcnote").innerHTML="";
+  if(!items.length){ feed.innerHTML=`<div class="state"><div class="big">&#128193;</div>${filterActive()?"No saved papers match the filter.":"This folder is empty.<br>Tap <b>Save</b> on any paper and pick this folder."}</div>`; return; }
+  renderList(items);
+}
+function renderCurrent(){ if(view==="home") renderHome(); else if(view==="folders") renderFolders(); else if(view.startsWith("folder:")) renderFolder(view.slice(7)); }
+
+/* ---------- card ---------- */
+function card(it){
+  const id=dedupeKey(it), isSaved=!!saved[id], rating=ratings[id]||0;
+  const unseen=!isSeen(id);
+  const abstract=it.abstract||"No abstract available for this one.";
+  const tldr=it.abstract?summarize(abstract,2):abstract;
+  const cov=pickCover(it);
+  const el=document.createElement("article"); el.className="card"+(unseen?"":" read"); el.dataset.id=id;
+  el.innerHTML=`
+    <div class="fig" data-pmcid="${it.pmcid||""}" data-img="${esc(it.imageUrl||"")}">
+      ${unseen?`<span class="newbadge">NEW</span>`:``}${it.isOA?`<span class="oa">OPEN ACCESS</span>`:``}
+      <div class="cover" style="background:linear-gradient(135deg,${cov.g[0]},${cov.g[1]})">
+        <span class="ico">${cov.icon}</span>
+        <div class="ct"><div class="cj">${esc(it.journal||it.source)}</div><div class="cs">${(it.pmcid||it.imageUrl)?"figure loading…":"no figure available"}</div></div>
+      </div>
+    </div>
+    <div class="body">
+      <div class="meta"><span class="j">${esc(it.journal||"—")}</span><span class="src">${esc(it.source)}</span>${it.crossChecked?`<span class="src" style="color:#28c76f;border-color:#1f6f43">&#10003; PubMed</span>`:``}${(it.citedBy!=null)?`<span class="src">cited ${it.citedBy}</span>`:``}${it.topic?`<span class="src">${esc(shorten(it.topic,22))}</span>`:``}<span class="time">${relativeDate(it.dateISO)}</span></div>
+      <h2 class="title">${esc(it.title)}</h2>
+      <div class="authors">${esc(shorten(it.authors,140))}</div>
+      <div class="tldr"><span class="lab">TL;DR</span>${esc(tldr)}</div>
+      <div class="abs clamp">${esc(abstract)}</div>
+      <div class="actions"><button class="more">Read more</button></div>
+      <div class="cardactions">
+        <button class="act act-save${isSaved?' on':''}">${isSaved?'&#128278; Saved':'&#128278; Save'}</button>
+        <button class="act act-rate${rating?' on':''}">${rating?('&#9733; '+rating+'/5'):'&#9734; Rate'}</button>
+        <button class="act pod act-pod">&#127908; Podcast</button>
+        <a class="act share" href="${waShareLink(it)}" target="_blank" rel="noopener">&#128241; WhatsApp</a>
+        ${it.pdfUrl?`<a class="act" href="${esc(it.pdfUrl)}" target="_blank" rel="noopener">&#128196; PDF</a>`:``}
+        <a class="act open" href="${it.link}" target="_blank" rel="noopener">Open &#8599;</a>
+      </div>
+      <div class="ratebar" hidden><span class="lbl">Your rating:</span>
+        ${[1,2,3,4,5].map(n=>`<span class="star${n<=rating?' lit':''}" data-n="${n}">&#9733;</span>`).join("")}
+      </div>
+    </div>`;
+
+  const abs=el.querySelector(".abs"), moreBtn=el.querySelector(".more");
+  moreBtn.onclick=()=>{ abs.classList.toggle("clamp"); moreBtn.textContent=abs.classList.contains("clamp")?"Read more":"Show less"; };
+
+  const saveBtn=el.querySelector(".act-save");
+  saveBtn.onclick=()=> openPicker(it, saveBtn, el);
+  el.querySelector(".act-pod").onclick=()=> openPodcast(it);
+
+  const rateBtn=el.querySelector(".act-rate"), ratebar=el.querySelector(".ratebar"), stars=el.querySelectorAll(".ratebar .star");
+  rateBtn.onclick=()=>{ ratebar.hidden=!ratebar.hidden; };
+  stars.forEach(st=>{ st.onclick=()=>{
+    const n=+st.dataset.n; ratings[id]=(ratings[id]===n)?0:n; persistRatings();
+    const r=ratings[id]||0; stars.forEach(s=>s.classList.toggle("lit",+s.dataset.n<=r));
+    rateBtn.classList.toggle("on",r>0); rateBtn.innerHTML=r>0?("&#9733; "+r+"/5"):"&#9734; Rate";
+    if(r>0) setTimeout(()=>{ ratebar.hidden=true; },250);
+  };});
+  return el;
+}
+
+/* ---------- figures ---------- */
+let figObserver;
+function observeFigures(){
+  if(figObserver) figObserver.disconnect();
+  figObserver=new IntersectionObserver(es=>{ es.forEach(e=>{ if(e.isIntersecting){ loadFigure(e.target); figObserver.unobserve(e.target); } }); },{rootMargin:"200px"});
+  document.querySelectorAll(".fig").forEach(f=>{ if(f.dataset.pmcid||f.dataset.img) figObserver.observe(f); });
+}
+function setFigImg(figEl,src){
+  const img=new Image();
+  img.onload=()=>{ const cov=figEl.querySelector(".cover"); if(cov) cov.remove(); figEl.insertBefore(img,figEl.firstChild); };
+  img.onerror=()=>{};   // keep the themed cover on failure
+  img.src=src;
+}
+async function loadFigure(figEl){
+  if(figEl.dataset.img){ setFigImg(figEl,figEl.dataset.img); return; }
+  const pmcid=figEl.dataset.pmcid; if(!pmcid) return;
+  try{
+    const res=await fetch(`${EPMC}/PMC/${pmcid}/fullTextXML`); if(!res.ok) return;
+    const xml=await res.text();
+    const m=xml.match(/<graphic[^>]*xlink:href="([^"]+)"/i)||xml.match(/<graphic[^>]*href="([^"]+)"/i); if(!m) return;
+    const href=m[1].replace(/\.(jpg|jpeg|png|gif)$/i,"");
+    setFigImg(figEl,`https://www.ncbi.nlm.nih.gov/pmc/articles/${pmcid}/bin/${href}.jpg`);
+  }catch(e){}
+}
+
+/* ---------- summariser ---------- */
+const STOP=new Set(("a an the of to in and or for with on at by from as is are was were be been being this that these those we our their its it study results result methods conclusion conclusions background introduction objective aim among between during using used based show showed however also than then can may might could been more most less significant significantly associated association compared").split(" "));
+function summarize(text,max){
+  const sentences=(text.match(/[^.!?]+[.!?]+/g)||[text]).map(s=>s.trim()).filter(s=>s.length>25);
+  if(sentences.length<=max) return sentences.join(" ")||text;
+  const freq={}; (text.toLowerCase().match(/[a-z][a-z\-]+/g)||[]).forEach(w=>{ if(!STOP.has(w)&&w.length>2) freq[w]=(freq[w]||0)+1; });
+  const scored=sentences.map((s,i)=>{ const words=s.toLowerCase().match(/[a-z][a-z\-]+/g)||[]; let sc=0; words.forEach(w=>{ if(freq[w]) sc+=freq[w]; }); return {s,i,score:sc/Math.sqrt(words.length||1)}; });
+  return scored.slice().sort((a,b)=>b.score-a.score).slice(0,max).sort((a,b)=>a.i-b.i).map(x=>x.s).join(" ");
+}
+
+/* ---------- folder picker ---------- */
+let pickerTarget=null; // {it, id, btn, cardEl}
+function openPicker(it, btn, cardEl){
+  const id=dedupeKey(it); pickerTarget={it,id,btn,cardEl};
+  const cur=saved[id];
+  document.getElementById("pickerTitle").textContent=cur?"Move / manage":"Save to folder";
+  document.getElementById("pickerRemove").style.display=cur?"":"none";
+  drawPickerList(cur?cur.folderId:folders[0].id);
+  document.getElementById("newFolderName").value="";
+  document.getElementById("ov-picker").classList.add("open");
+}
+function drawPickerList(selId){
+  document.getElementById("pickerList").innerHTML=folders.map(f=>
+    `<div class="pickrow${f.id===selId?' sel':''}" data-fid="${f.id}"><span class="rad"></span>${esc(f.name)}</div>`).join("");
+  document.querySelectorAll("#pickerList .pickrow").forEach(r=>{
+    r.onclick=()=>{ commitSave(r.dataset.fid); };
+  });
+}
+function commitSave(fid){
+  const t=pickerTarget; if(!t) return;
+  saved[t.id]=Object.assign({},t.it,{folderId:fid,savedAt:Date.now()}); persistSaved();
+  t.btn.classList.add("on"); t.btn.innerHTML="&#128278; Saved";
+  drawPickerList(fid); document.getElementById("pickerRemove").style.display="";
+  document.getElementById("pickerTitle").textContent="Saved ✓";
+}
+document.getElementById("pickerRemove").onclick=()=>{
+  const t=pickerTarget; if(!t) return;
+  delete saved[t.id]; persistSaved();
+  t.btn.classList.remove("on"); t.btn.innerHTML="&#128278; Save";
+  document.getElementById("ov-picker").classList.remove("open");
+  if(view.startsWith("folder:")){ if(t.cardEl) t.cardEl.remove(); renderCurrent(); }
+};
+document.getElementById("pickerDone").onclick=()=>{ document.getElementById("ov-picker").classList.remove("open"); };
+document.getElementById("newFolderAdd").onclick=()=>{
+  const inp=document.getElementById("newFolderName"), name=inp.value.trim();
+  if(name){ const f={id:genId(),name}; folders.push(f); persistFolders(); commitSave(f.id); inp.value=""; }
+};
+
+/* ---------- settings sheet ---------- */
+function renderChips(){
+  ["keywords","journals","authors"].forEach(cat=>{
+    document.getElementById("chips-"+cat).innerHTML=(filters[cat]||[]).map((v,i)=>`<span class="chip">${esc(v)}<button data-cat="${cat}" data-idx="${i}">&times;</button></span>`).join("");
+  });
+  document.querySelectorAll(".chip button[data-cat]").forEach(b=>{ b.onclick=()=>{ filters[b.dataset.cat].splice(+b.dataset.idx,1); renderChips(); }; });
+  renderJournalCatalog();
+  document.getElementById("chips-feeds").innerHTML=(filters.feeds||[]).map((f,i)=>`<span class="chip">${esc(f.name||hostOf(f.url))}<button data-feedidx="${i}">&times;</button></span>`).join("");
+  document.querySelectorAll(".chip button[data-feedidx]").forEach(b=>{ b.onclick=()=>{ filters.feeds.splice(+b.dataset.feedidx,1); renderChips(); }; });
+  document.getElementById("daysBack").value=filters.daysBack||30;
+  document.getElementById("src-epmc").checked=!!filters.sources.epmc;
+  document.getElementById("src-s2").checked=!!filters.sources.s2;
+  document.getElementById("src-feeds").checked=!!filters.sources.feeds;
+  document.getElementById("src-crossref").checked=!!filters.sources.crossref;
+  document.getElementById("src-openalex").checked=!!filters.sources.openalex;
+}
+function addChip(cat){ const inp=document.getElementById("in-"+cat), v=inp.value.trim(); if(v){ (filters[cat]=filters[cat]||[]).push(v); inp.value=""; renderChips(); } }
+function renderJournalCatalog(){
+  const box=document.getElementById("journalCatalog"); if(!box) return;
+  const sel=new Set((filters.journals||[]).map(s=>String(s).toLowerCase()));
+  box.innerHTML=JOURNAL_CATALOG.map(g=>
+    `<div class="jcat"><div class="jcathead">${esc(g.cat)}</div><div class="jitems">`+
+    g.items.map(n=>`<button class="jitem${sel.has(n.toLowerCase())?' on':''}" data-j="${esc(n)}">${esc(n)}</button>`).join("")+
+    `</div></div>`).join("");
+  box.querySelectorAll(".jitem").forEach(b=>{ b.onclick=()=>toggleJournal(b.dataset.j); });
+}
+function toggleJournal(name){
+  filters.journals=filters.journals||[];
+  const i=filters.journals.findIndex(x=>String(x).toLowerCase()===name.toLowerCase());
+  if(i>=0) filters.journals.splice(i,1); else filters.journals.push(name);
+  renderChips();
+}
+function addFeed(){ const inp=document.getElementById("in-feeds"); let v=inp.value.trim();
+  if(!v) return; if(!/^https?:\/\//i.test(v)) v="https://"+v;
+  (filters.feeds=filters.feeds||[]).push({url:v,name:hostOf(v)}); inp.value=""; renderChips(); }
+document.querySelector("[data-addfeed]").onclick=addFeed;
+document.getElementById("in-feeds").addEventListener("keydown",e=>{ if(e.key==="Enter"){ e.preventDefault(); addFeed(); } });
+document.querySelectorAll("[data-add]").forEach(b=>b.onclick=()=>addChip(b.dataset.add));
+["keywords","journals","authors"].forEach(cat=>{ document.getElementById("in-"+cat).addEventListener("keydown",e=>{ if(e.key==="Enter"){ e.preventDefault(); addChip(cat); } }); });
+document.getElementById("settingsSave").onclick=()=>{
+  filters.daysBack=Math.max(1,Math.min(365,+document.getElementById("daysBack").value||30));
+  filters.sources.epmc=document.getElementById("src-epmc").checked;
+  filters.sources.s2=document.getElementById("src-s2").checked;
+  filters.sources.feeds=document.getElementById("src-feeds").checked;
+  filters.sources.crossref=document.getElementById("src-crossref").checked;
+  filters.sources.openalex=document.getElementById("src-openalex").checked;
+  saveFilters(); document.getElementById("ov-settings").classList.remove("open"); view="home"; fetchFeed();
+};
+
+/* ---------- filter sheet ---------- */
+function drawFilterStars(){ document.querySelectorAll("#f-rating .star").forEach(s=>s.classList.toggle("lit",+s.dataset.n<=feedFilter.minRating)); }
+function openFilter(){
+  document.getElementById("f-text").value=feedFilter.text||"";
+  document.getElementById("f-journal").value=feedFilter.journal||"";
+  document.getElementById("f-author").value=feedFilter.author||"";
+  document.getElementById("f-within").value=String(feedFilter.withinDays||0);
+  drawFilterStars();
+  document.getElementById("ov-filter").classList.add("open");
+}
+document.querySelectorAll("#f-rating .star").forEach(s=>{ s.onclick=()=>{ const n=+s.dataset.n; feedFilter.minRating=(feedFilter.minRating===n)?0:n; drawFilterStars(); }; });
+document.getElementById("f-rating-clear").onclick=()=>{ feedFilter.minRating=0; drawFilterStars(); };
+document.getElementById("filterApply").onclick=()=>{
+  feedFilter.text=document.getElementById("f-text").value.trim();
+  feedFilter.journal=document.getElementById("f-journal").value.trim();
+  feedFilter.author=document.getElementById("f-author").value.trim();
+  feedFilter.withinDays=+document.getElementById("f-within").value||0;
+  persistFeedFilter(); document.getElementById("ov-filter").classList.remove("open"); renderCurrent();
+};
+document.getElementById("filterClear").onclick=()=>{ clearFilter(); document.getElementById("ov-filter").classList.remove("open"); };
+function clearFilter(){ feedFilter={text:"",journal:"",author:"",minRating:0,withinDays:0}; persistFeedFilter(); renderCurrent(); }
+
+/* ---------- nav ---------- */
+function setActiveNav(name){ document.querySelectorAll(".navbtn").forEach(b=>b.classList.toggle("active",b.dataset.nav===name)); }
+function closeDrawer(){ document.getElementById("sidebar").classList.remove("open"); document.getElementById("scrim").classList.remove("show"); }
+document.querySelectorAll(".navbtn").forEach(b=>{
+  b.onclick=()=>{
+    const nav=b.dataset.nav; closeDrawer();
+    if(nav==="home"){ view="home"; renderHome(); }
+    else if(nav==="folders"){ renderFolders(); }
+    else if(nav==="filter"){ openFilter(); }
+    else if(nav==="settings"){ renderChips(); document.getElementById("ov-settings").classList.add("open"); }
+    else if(nav==="refresh"){ view="home"; renderHome(); fetchFeed(); }
+    else if(nav==="signout"){ if(sb&&currentUser){ sb.auth.signOut(); } }
+  };
+});
+document.getElementById("hamb").onclick=()=>{ document.getElementById("sidebar").classList.add("open"); document.getElementById("scrim").classList.add("show"); };
+document.getElementById("scrim").onclick=closeDrawer;
+document.querySelectorAll(".overlay").forEach(ov=>{ ov.onclick=e=>{ if(e.target===ov) ov.classList.remove("open"); }; });
+
+/* ---------- podcast preview (browser voices, no key) ---------- */
+let VOICES=[];
+function loadVoices(){ try{ VOICES=window.speechSynthesis?speechSynthesis.getVoices():[]; }catch(e){ VOICES=[]; } }
+loadVoices();
+if(window.speechSynthesis && speechSynthesis.onvoiceschanged!==undefined) speechSynthesis.onvoiceschanged=loadVoices;
+function pickVoices(){
+  const en=VOICES.filter(v=>/^en/i.test(v.lang)); const pool=en.length?en:VOICES;
+  if(!pool.length) return [null,null];
+  const vA=pool.find(v=>/female|samantha|victoria|karen|moira|tessa|zira|susan|fiona|google us english/i.test(v.name))||pool[0];
+  const vB=pool.find(v=>v!==vA && /male|daniel|alex|fred|rishi|david|george|google uk english male|arthur/i.test(v.name))||pool.find(v=>v!==vA)||pool[0];
+  return [vA,vB];
+}
+function buildPodcastScript(it){
+  const A="Maya", B="Ravi";
+  const journal=it.journal||it.source||"the literature";
+  const when=relativeDate(it.dateISO);
+  const lead=it.authors?it.authors.split(",")[0].trim():"";
+  const abs=it.abstract||"";
+  const sents=(abs.match(/[^.!?]+[.!?]+/g)||[]).map(s=>s.trim()).filter(s=>s.length>20);
+  const key=it.abstract?summarize(abs,2):"";
+  const L=[];
+  L.push([A,`Welcome to Paper Break, the quick dive into one new study. I'm ${A}.`]);
+  L.push([B,`And I'm ${B}. Today's paper is titled: ${it.title}.`]);
+  L.push([A,`It's out in ${journal}${when?`, published ${when}`:""}${lead?`, from ${lead} and colleagues`:""}.`]);
+  if(sents.length){
+    L.push([B,`So ${A}, what's the big picture here?`]);
+    const qs=["Okay — so what did they actually do?","Right — and what did they find?","Interesting. What else stood out?","Got it. Anything surprising there?"];
+    let spk=A, qi=0;
+    for(let i=0;i<Math.min(sents.length,6);i++){
+      if(i>0 && i%2===0){ L.push([spk===A?B:A, qs[qi++%qs.length]]); }
+      L.push([spk,sents[i]]); spk = spk===A?B:A;
+    }
+  } else {
+    L.push([B,`We've only got limited detail on this one, so treat this as a teaser rather than a full breakdown.`]);
+  }
+  if(key){ L.push([B,`If people remember one thing, what is it?`]); L.push([A,`The bottom line: ${key}`]); }
+  L.push([B,`Quick reminder — this is an AI preview built from the abstract, so read the full paper before you rely on it.`]);
+  L.push([A,`That's the paper. The link's right here in the app. See you next time!`]);
+  return {hosts:[A,B], lines:L};
+}
+
+let pcLines=[], pcHosts=["",""], pcIdx=0, pcPlaying=false, pcVoices=[null,null], pcKeepAlive=null;
+function renderTranscript(){
+  document.getElementById("pcTranscript").innerHTML=pcLines.map((l,i)=>
+    `<div class="pcline${i===pcIdx?' cur':''}"><span class="pcspk">${esc(l[0])}</span>${esc(l[1])}</div>`).join("");
+  const cur=document.querySelector(".pcline.cur"); if(cur) cur.scrollIntoView({block:"nearest",behavior:"smooth"});
+}
+function openPodcast(it){
+  stopPodcast();
+  const s=buildPodcastScript(it); pcLines=s.lines; pcHosts=s.hosts; pcIdx=0;
+  document.getElementById("pcTitle").textContent=it.title;
+  document.getElementById("pcPlay").innerHTML="&#9654; Play";
+  renderTranscript();
+  document.getElementById("ov-podcast").classList.add("open");
+  if(!window.speechSynthesis){ document.getElementById("pcTitle").textContent="Your browser doesn't support speech playback — try Chrome or Safari."; return; }
+  loadVoices();
+  startPodcast(); // user gesture (button) already triggered this open
+}
+function speakCurrent(){
+  if(pcIdx>=pcLines.length){ pcPlaying=false; pcIdx=0; renderTranscript();
+    document.getElementById("pcPlay").innerHTML="&#8635; Replay"; clearInterval(pcKeepAlive); return; }
+  const [spk,text]=pcLines[pcIdx];
+  const u=new SpeechSynthesisUtterance(text);
+  const isA=spk===pcHosts[0];
+  u.voice=isA?pcVoices[0]:pcVoices[1]; u.rate=0.98; u.pitch=isA?1.06:0.9;
+  u.onend=()=>{ if(pcPlaying){ pcIdx++; renderTranscript(); speakCurrent(); } };
+  u.onerror=()=>{ if(pcPlaying){ pcIdx++; renderTranscript(); speakCurrent(); } };
+  speechSynthesis.speak(u);
+}
+function startPodcast(){
+  pcVoices=pickVoices(); pcPlaying=true;
+  document.getElementById("pcPlay").innerHTML="&#10073;&#10073; Pause";
+  clearInterval(pcKeepAlive);
+  pcKeepAlive=setInterval(()=>{ if(pcPlaying && speechSynthesis.speaking && !speechSynthesis.paused) speechSynthesis.resume(); },9000);
+  speechSynthesis.cancel(); speakCurrent();
+}
+function stopPodcast(){ pcPlaying=false; clearInterval(pcKeepAlive); try{ speechSynthesis.cancel(); }catch(e){} }
+document.getElementById("pcPlay").onclick=()=>{
+  if(!window.speechSynthesis) return;
+  if(pcPlaying){ pcPlaying=false; speechSynthesis.pause(); document.getElementById("pcPlay").innerHTML="&#9654; Resume"; }
+  else if(speechSynthesis.paused && speechSynthesis.speaking){ pcPlaying=true; speechSynthesis.resume(); document.getElementById("pcPlay").innerHTML="&#10073;&#10073; Pause"; }
+  else { startPodcast(); }
+};
+document.getElementById("pcStop").onclick=()=>{ stopPodcast(); pcIdx=0; renderTranscript(); document.getElementById("pcPlay").innerHTML="&#9654; Play"; };
+document.getElementById("ov-podcast").addEventListener("click",e=>{ if(e.target.id==="ov-podcast") stopPodcast(); });
+
+/* ---------- real MP3 via local TTS server (key stays server-side) ---------- */
+// Reach the TTS server on whatever host the app was opened from (localhost on the
+// computer, or the computer's LAN IP when opened from your phone on the same Wi-Fi).
+const TTS_BASE = (location.protocol.startsWith("http") && location.hostname && location.hostname!=="localhost" && location.hostname!=="127.0.0.1")
+  ? `${location.protocol}//${location.hostname}:8787`
+  : "http://localhost:8787";
+const TTS_VOICES = { rachel:"Rachel (female, warm)", adam:"Adam (male, deep)", bella:"Bella (female, soft)", antoni:"Antoni (male, calm)" };
+(function initTTSControls(){
+  const vs=document.getElementById("pcVoice");
+  if(vs && !vs.options.length){ for(const k in TTS_VOICES){ const o=document.createElement("option"); o.value=k; o.textContent=TTS_VOICES[k]; vs.appendChild(o); } }
+})();
+async function generateRealAudio(){
+  const status=document.getElementById("pcGenStatus"), out=document.getElementById("pcGenOut"), btn=document.getElementById("pcGen");
+  const text=pcLines.map(l=>l[1]).join(" ").trim();   // the current on-screen script
+  if(!text){ status.textContent="No script to read yet — open a paper first."; return; }
+  const language=document.getElementById("pcLang").value;
+  const voice=document.getElementById("pcVoice").value;
+  status.textContent="Generating audio…"; out.innerHTML=""; btn.disabled=true;
+  try{
+    const res=await fetch(`${TTS_BASE}/api/tts`,{method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({text,language,voice,speaking_rate:1.0,output_format:"mp3"})});
+    if(!res.ok){ let msg="Couldn't generate audio."; try{ msg=(await res.json()).error||msg; }catch(e){} throw new Error(msg); }
+    const blob=await res.blob();
+    if(!blob || blob.size<200) throw new Error("Received an empty audio file.");
+    const url=URL.createObjectURL(blob);
+    out.innerHTML=`<audio controls src="${url}"></audio>
+      <a class="act" href="${url}" download="podcast.mp3" style="margin-top:8px;display:inline-flex">&#11015; Download MP3</a>`;
+    status.textContent="Done — press play or download.";
+  }catch(e){
+    // Friendly message only; no technical detail is exposed here.
+    status.textContent = /Failed to fetch|NetworkError/i.test(e.message)
+      ? "Can't reach the voice server. Is it running? (cd server && npm start)"
+      : (e.message || "Couldn't generate audio.");
+  }finally{ btn.disabled=false; }
+}
+document.getElementById("pcGen").onclick=generateRealAudio;
+
+/* ---------- auth UI ---------- */
+function showLogin(msg){
+  let o=document.getElementById("ov-auth");
+  if(!o){
+    o=document.createElement("div"); o.id="ov-auth"; o.className="overlay"; o.style.alignItems="center";
+    o.innerHTML=`<div class="sheet" style="max-width:420px;border-radius:18px">
+      <h3>Sign in to PaperFeed</h3>
+      <p class="hint">Your feed, folders and ratings sync across your devices.</p>
+      <div class="fld"><label>Email</label><input id="auEmail" type="email" autocomplete="username" placeholder="you@example.com"></div>
+      <div class="fld"><label>Password</label><input id="auPass" type="password" autocomplete="current-password" placeholder="\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022"></div>
+      <div id="auMsg" class="pcnote" style="min-height:16px"></div>
+      <div class="btnrow"><button class="ghostbtn" id="auSignup">Create account</button><button class="savebtn" id="auLogin">Sign in</button></div>
+    </div>`;
+    document.body.appendChild(o);
+    document.getElementById("auLogin").onclick=()=>doAuth("in");
+    document.getElementById("auSignup").onclick=()=>doAuth("up");
+    document.getElementById("auPass").addEventListener("keydown",e=>{ if(e.key==="Enter") doAuth("in"); });
+  }
+  o.classList.add("open");
+  if(msg){ const m=document.getElementById("auMsg"); m.style.color="#ff8a8a"; m.textContent=msg; }
+}
+function hideLogin(){ const o=document.getElementById("ov-auth"); if(o) o.classList.remove("open"); }
+async function doAuth(kind){
+  const msg=document.getElementById("auMsg");
+  if(!sb){ msg.textContent="Sign-in service unavailable (offline?)."; return; }
+  const email=(document.getElementById("auEmail").value||"").trim();
+  const pass=document.getElementById("auPass").value||"";
+  if(!email||!pass){ msg.style.color="#ff8a8a"; msg.textContent="Enter email and password."; return; }
+  msg.style.color="#9aa5b8"; msg.textContent= kind==="up"?"Creating account\u2026":"Signing in\u2026";
+  try{
+    const {data,error}= kind==="up"
+      ? await sb.auth.signUp({email,password:pass})
+      : await sb.auth.signInWithPassword({email,password:pass});
+    if(error) throw error;
+    if(kind==="up" && !(data&&data.session)){ msg.style.color="#28c76f"; msg.textContent="Account created. If email confirmation is on, confirm it, then Sign in."; }
+  }catch(e){ msg.style.color="#ff8a8a"; msg.textContent=(e&&e.message)||"Sign-in failed."; }
+}
+async function onSignedIn(user){
+  currentUser=user; hideLogin();
+  await pullRemote();                 // merge remote (last-write-wins)
+  subscribeRealtime();
+  setActiveNav("home"); renderHome(); fetchFeed();
+}
+function onSignedOut(){
+  currentUser=null;
+  try{ Object.keys(localStorage).forEach(k=>{ if(k.indexOf("paperfeed.")===0) localStorage.removeItem(k); }); }catch(e){}
+  location.reload();
+}
+
+/* ---------- startup ---------- */
+hydrateLocal();                       // instant view from local cache (offline-friendly)
+setActiveNav("home");
+if(sb){
+  sb.auth.onAuthStateChange((_event,session)=>{
+    if(session&&session.user){ if(!currentUser) onSignedIn(session.user); }
+    else { if(currentUser) onSignedOut(); else showLogin(); }
+  });
+}else{
+  renderHome(); fetchFeed();          // library failed to load → run local-only
+}
+</script>
+<script>
+  if("serviceWorker" in navigator){
+    window.addEventListener("load",()=>{ navigator.serviceWorker.register("./sw.js").catch(()=>{}); });
+  }
+</script>
+</body>
+</html>
