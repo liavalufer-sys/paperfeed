@@ -1229,16 +1229,28 @@ function renderTranscript(){
     `<div class="pcline${i===pcIdx?' cur':''}"><span class="pcspk">${esc(l[0])}</span>${esc(l[1])}</div>`).join("");
   const cur=document.querySelector(".pcline.cur"); if(cur) cur.scrollIntoView({block:"nearest",behavior:"smooth"});
 }
-function openPodcast(it){
+async function openPodcast(it){
   stopPodcast();
-  const s=buildPodcastScript(it); pcLines=s.lines; pcHosts=s.hosts; pcIdx=0;
+  const s=buildPodcastScript(it); pcLines=s.lines; pcHosts=s.hosts; pcIdx=0;  // instant basic script
   document.getElementById("pcTitle").textContent=it.title;
   document.getElementById("pcPlay").innerHTML="&#9654; Play";
   renderTranscript();
   document.getElementById("ov-podcast").classList.add("open");
-  if(!window.speechSynthesis){ document.getElementById("pcTitle").textContent="Your browser doesn't support speech playback — try Chrome or Safari."; return; }
-  loadVoices();
-  startPodcast(); // user gesture (button) already triggered this open
+  const st=document.getElementById("pcGenStatus"); if(st) st.textContent="";
+  if(window.speechSynthesis) loadVoices();
+  // Upgrade to an AI-written two-host script (Claude Haiku via Supabase) when signed in + abstract present
+  if(sb && currentUser && it.abstract){
+    if(st) st.textContent="\u270D\uFE0F Writing an AI script from the abstract\u2026";
+    try{
+      const {data,error}=await sb.functions.invoke("podcast",{body:{title:it.title,journal:it.journal||"",abstract:it.abstract}});
+      if(error) throw error;
+      if(data && Array.isArray(data.script) && data.script.length){
+        pcLines=data.script.map(x=>[x.speaker==="Ravi"?"Ravi":"Maya", String(x.text)]);
+        pcHosts=["Maya","Ravi"]; pcIdx=0; renderTranscript();
+        if(st) st.textContent="\u2728 AI script ready \u2014 press Play.";
+      } else if(data && data.error){ if(st) st.textContent=data.error; }
+    }catch(e){ if(st) st.textContent="Using a basic script (AI script unavailable)."; }
+  }
 }
 function speakCurrent(){
   if(pcIdx>=pcLines.length){ pcPlaying=false; pcIdx=0; renderTranscript();
