@@ -673,7 +673,7 @@ async function fetchCrossrefFeed(){
   const issns=(m==="journals")?resolvedFor(a.journals).map(j=>j.issn).filter(Boolean):[];
   if(!query && !authorQuery && !issns.length) return [];
   const now=new Date(), from=new Date(); from.setDate(now.getDate()-(filters.daysBack||30));
-  const items=await crossrefSearch({query,authorQuery,yearFrom:from.getFullYear(),yearTo:now.getFullYear(),rows:40,type:"journal-article",issns});
+  const items=await crossrefSearch({query,authorQuery,yearFrom:from.getFullYear(),yearTo:now.getFullYear(),rows:40,type:"journal-article",issns,sort:"created",order:"desc"});
   const cutoff=filters.daysBack||30;
   return items.map(normalizeCrossref).filter(x=>{
     if(!x.dateISO||/^\d{4}$/.test(x.dateISO)) return true;
@@ -742,7 +742,7 @@ async function fetchOpenAlex(){
   const jids=(m==="journals")?resolvedFor(a.journals).map(j=>j.sourceId).filter(Boolean):[];      // journal-scope only in Journals mode
   const aids=(m==="authors")?resolvedAuthorsFor(a.authors).map(x=>x.authorId).filter(Boolean):[]; // author-scope only in Authors mode
   if(!search && !jids.length && !aids.length) return [];
-  const filterParts=[`from_publication_date:${daysAgoISO(filters.daysBack||30)}`,`to_publication_date:${daysAgoISO(0)}`,`type:article`];
+  const filterParts=[`from_publication_date:${daysAgoISO(filters.daysBack||30)}`,`to_publication_date:${daysAgoISO(0)}`,`type:article`,`primary_location.source.type:journal`];
   if(jids.length) filterParts.push(`primary_location.source.id:${jids.join("|")}`);          // exact journals
   if(aids.length) filterParts.push(`authorships.author.id:${aids.join("|")}`);               // exact authors
   if(!jids.length && !aids.length) filterParts.push(`primary_location.source.is_core:true`); // quality when keyword-driven
